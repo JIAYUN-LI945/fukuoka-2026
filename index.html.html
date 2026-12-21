@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>福岡聖誕之旅 2026.12.22～27</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Animal Crossing / Japanese Notebook Aesthetic */
+    body {
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+      background-color: #F7F4EB;
+      background-image: radial-gradient(#DFDACB 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+      color: #3E3A32;
+      overflow-x: hidden;
+    }
+
+    .paper-card {
+      background: #FFFFFF;
+      border: 1.5px solid #E4E0D3;
+      border-radius: 1rem;
+      box-shadow: 4px 4px 0px #E0E5D5;
+    }
+
+    .soft-btn {
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .soft-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Hide scrollbar on horizontal day tabs while keeping swipeable */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+  <!-- Sticky Clean Header -->
+  <header class="sticky top-0 z-30 bg-[#F7F4EB]/95 backdrop-blur-sm border-b border-[#E4E0D3]">
+    <div class="max-w-3xl mx-auto px-3 sm:px-5 py-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-bold text-[#3E3A32] tracking-tight">
+            福岡聖誕之旅 2026.12.22～27
+          </h1>
+          <span id="syncStatusBadge"
+            class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F4F1E8] border border-[#DED9CA] text-[#6E6A5F]">
+            📱 本機離線模式
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="openSyncModalBtn" type="button"
+            class="soft-btn px-2.5 py-1.5 rounded-xl bg-white border border-[#DCE1D0] text-xs font-bold text-[#3E3A32] shadow-[2px_2px_0px_#E0E5D5] hover:bg-[#FAF8F3]">
+            ⚙️ 雲端同步
+          </button>
+          <button id="exportJsonBtn" type="button"
+            class="soft-btn px-2.5 py-1.5 rounded-xl bg-white border border-[#DCE1D0] text-xs font-bold text-[#3E3A32] shadow-[2px_2px_0px_#E0E5D5] hover:bg-[#FAF8F3]">
+            匯出 JSON
+          </button>
+          <button id="importJsonBtn" type="button"
+            class="soft-btn px-2.5 py-1.5 rounded-xl bg-white border border-[#DCE1D0] text-xs font-bold text-[#3E3A32] shadow-[2px_2px_0px_#E0E5D5] hover:bg-[#FAF8F3]">
+            匯入 JSON
+          </button>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Day & Cart Navigation Tabs -->
+      <nav id="tabsNav" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" aria-label="行程與購物車分頁"></nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="appMain" class="max-w-3xl mx-auto px-3 sm:px-5 pt-4 space-y-4"></main>
+
+  <!-- Toast Notification -->
+  <div id="toastBox"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastText"
+      class="px-4 py-2 rounded-full bg-[#3E3A32] text-[#FAF8F3] text-xs font-bold shadow-lg"></div>
+  </div>
+
+  <!-- Itinerary Add/Edit Modal -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+    <div class="paper-card w-full max-w-lg p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="editModalTitle" class="text-base font-bold text-[#3E3A32]">編輯行程</h2>
+        <button id="closeEditModalBtn" type="button" class="text-sm font-bold text-[#6E6A5F] px-2 py-1 rounded-lg hover:bg-[#F3F0E6]">✕</button>
+      </div>
+      <form id="editItemForm" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#6E6A5F] mb-1">時間</label>
+            <input id="editTime" type="time" required
+              class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#6E6A5F] mb-1">分類</label>
+            <select id="editCategory"
+              class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-sm">
+              <option value="交通">交通</option>
+              <option value="住宿">住宿</option>
+              <option value="美食">美食</option>
+              <option value="景點">景點</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#6E6A5F] mb-1">標題</label>
+          <input id="editTitle" type="text" required
+            class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#6E6A5F] mb-1">地點</label>
+          <input id="editLocation" type="text"
+            class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#6E6A5F] mb-1">備註</label>
+          <textarea id="editNote" rows="5"
+            class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-[#EEEAE0]">
+          <button id="deleteItemBtn" type="button"
+            class="px-3 py-2 rounded-xl bg-[#FDF0EF] border border-[#ECC8C5] text-xs font-bold text-[#A94442] hover:bg-[#F5E0DE]">
+            刪除行程
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancelEditBtn" type="button"
+              class="px-4 py-2 rounded-xl bg-[#EFECE2] text-xs font-bold text-[#3E3A32]">取消</button>
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-[#6B8E6E] text-xs font-bold text-white shadow-[2px_2px_0px_#C9D5C6]">
+              儲存
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Store Delete Confirm Modal -->
+  <div id="confirmDeleteStoreModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+    <div class="paper-card w-full max-w-sm p-5 space-y-4">
+      <h3 class="text-base font-bold text-[#3E3A32]">確定刪除商店？</h3>
+      <p id="confirmDeleteStoreText" class="text-xs text-[#6E6A5F] leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelDeleteStoreBtn" type="button" class="px-4 py-2 rounded-xl bg-[#EFECE2] text-xs font-bold text-[#3E3A32]">取消</button>
+        <button id="confirmDeleteStoreBtn" type="button" class="px-4 py-2 rounded-xl bg-[#A94442] text-xs font-bold text-white">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Cloud Sync Modal (Free-tier Firestore, NO Storage needed) -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+    <div class="paper-card w-full max-w-lg p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-[#3E3A32]">⚙️ 雲端同步設定（免費 Firestore）</h2>
+          <p class="text-[11px] text-[#6E6A5F]">免開 Firebase Storage、免綁卡！照片自動壓縮後分筆存入 Firestore。</p>
+        </div>
+        <button id="closeSyncModalBtn" type="button" class="text-sm font-bold text-[#6E6A5F] px-2 py-1 rounded-lg hover:bg-[#F3F0E6]">✕</button>
+      </div>
+
+      <form id="firebaseConfigForm" class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold text-[#6E6A5F] mb-1">Trip ID（四人共用同一個代碼）</label>
+          <input id="fbTripId" type="text" value="fukuoka-2026-v30" required placeholder="fukuoka-2026-v30"
+            class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#6E6A5F] mb-1">API Key</label>
+          <input id="fbApiKey" type="text" required placeholder="AIzaSy..."
+            class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-[#6E6A5F] mb-1">Auth Domain</label>
+            <input id="fbAuthDomain" type="text" required placeholder="xxx.firebaseapp.com"
+              class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#6E6A5F] mb-1">Project ID</label>
+            <input id="fbProjectId" type="text" required placeholder="your-project-id"
+              class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#6E6A5F] mb-1">App ID</label>
+          <input id="fbAppId" type="text" required placeholder="1:123456:web:abcdef"
+            class="w-full bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EEEAE0]">
+          <button type="button" id="disconnectCloudBtn"
+            class="px-3 py-2 rounded-xl bg-[#FDF0EF] border border-[#ECC8C5] text-xs font-bold text-[#A94442] hover:bg-[#F5E0DE]">
+            🔌 中斷雲端連線
+          </button>
+          <div class="flex flex-wrap items-center gap-2 ml-auto">
+            <button type="button" id="seedCloudBtn"
+              class="px-3 py-2 rounded-xl bg-[#F6EFE0] border border-[#E5D4B0] text-xs font-bold text-[#6B5B3E] hover:bg-[#EFE3C8]">
+              📤 將目前本機資料上傳至雲端
+            </button>
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-[#6B8E6E] text-xs font-bold text-white shadow-[2px_2px_0px_#C9D5C6]">
+              儲存並連線
+            </button>
+          </div>
+        </div>
+      </form>
+      <p id="syncModalHint" class="text-[11px] text-[#6E6A5F] bg-[#FAF8F3] border border-[#E8E4D8] rounded-xl p-2.5 leading-relaxed">
+        首次設定步驟：貼上 Firebase Web App 設定 → 點「儲存並連線」→ 由目前已有完整資料的一人點一次「📤 將目前本機資料上傳至雲端」，其他人輸入相同設定即可即時同步。
+      </p>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal for OOTD & Cart Photos -->
+  <div id="lightboxModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="relative max-w-2xl w-full flex flex-col items-center gap-3">
+      <button id="closeLightboxBtn" type="button"
+        class="self-end px-3 py-1.5 rounded-full bg-white/90 text-[#3E3A32] text-xs font-bold shadow">
+        ✕ 關閉
+      </button>
+      <img id="lightboxImg" src="" alt="預覽照片" class="max-h-[80vh] w-auto rounded-2xl shadow-2xl border-4 border-white" />
+    </div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input id="ootdFileInput" type="file" accept="image/*" class="hidden" />
+  <input id="cartQuickPhotoInput" type="file" accept="image/*" class="hidden" />
+
+  <script>
+    // --- Constants & Storage Keys ---
+    const SCHEDULE_KEY = "fukuoka_2026_v30_schedule";
+    const EXPENSE_KEY = "fukuoka_2026_expenses";
+    const OOTD_KEY = "fukuoka_2026_ootd_v2";
+    const CART_KEY = "fukuoka_2026_cart_v1";
+    const FIREBASE_CFG_KEY = "fukuoka_2026_firebase_cfg";
+
+    const MEMBERS = ["佳昀", "威寧", "思雯", "政倫"];
+    const DEFAULT_CART_STORES = ["無印良品", "唐吉軻德", "UNIQLO/GU"];
+
+    // Exact seeded payload from fukuoka_2026_v30_backup.json (verbatim)
+    const BACKUP_PAYLOAD = {
+      "schedule": [
+        {
+          "date": "2026-12-22",
+          "label": "12/22",
+          "weekday": "二",
+          "weather": {
+            "location": "福岡",
+            "icon": "⛅",
+            "desc": "晴時多雲",
+            "temp": "6°C~13°C",
+            "rain": "20%"
+          },
+          "items": [
+            {
+              "id": "d1-1",
+              "time": "04:15",
+              "category": "交通",
+              "title": "包車前往桃機第一航廈",
+              "location": "桃園國際機場第一航廈",
+              "note": "名源街上車 | \n司機：莊聖浩 0987-538-965\nRAV4 白色 RFP-6512"
+            },
+            {
+              "id": "d1-2",
+              "time": "06:45",
+              "category": "交通",
+              "title": "IT240 飛往福岡",
+              "location": "福岡機場國際線航廈",
+              "note": "10:00 抵達 FUK\n轉接駁巴士至國內線搭地下鐵至博多站\n【國際線航廈 1 樓( 1 號公車站牌)\n-機場免費接駁巴士（Green Blue Bus）」前往國內線航廈\n下車後直接搭電梯到地下 1 樓就是地下鐵站】"
+            },
+            {
+              "id": "d1-3",
+              "time": "11:00",
+              "category": "住宿",
+              "title": "飯店寄放行李",
+              "location": "博多東急REIホテル",
+              "note": "博多東急 REI ホテル(Booking)\n西6番出口步行1分鐘"
+            },
+            {
+              "id": "d1-4",
+              "time": "13:00",
+              "category": "美食",
+              "title": "午餐：前田屋 博多店（牛腸鍋）",
+              "location": "もつ鍋 前田屋 博多店",
+              "note": "預訂號碼：LGQJCQF8XK\n【網友最推薦必點】\n・和牛牛腸鍋（味噌湯底最人氣，另有醬油/辣味；收尾推博多捲麵或雜炊）\n・長濱市場直送「芝麻鯖魚」（魚片厚實超下酒）\n・前田屋自家製明太子（柚子＋昆布醃漬2週）\n・博多がめ煮（鄉土燉菜）、活烏賊生魚片（總店等限定）",
+              "links": [
+                {
+                  "label": "網友食記：前田屋點餐指南",
+                  "query": "前田屋 博多店 牛腸鍋 點餐指南"
+                },
+                {
+                  "label": "網友食記：小布少爺心得",
+                  "query": "小布少爺 前田屋 博多"
+                }
+              ]
+            },
+            {
+              "id": "d1-5",
+              "time": "14:00",
+              "category": "景點",
+              "title": "藥院逛街",
+              "location": "藥院大通站",
+              "note": "16區 → B.B.B POTTERS → abeki → NO COFFEE → NONE TOO SOON → Hightide Store → NOOICE Tenjin"
+            },
+            {
+              "id": "d1-6",
+              "time": "18:00",
+              "category": "美食",
+              "title": "晚餐：肉の山翔（燒肉・天神大名店）",
+              "location": "肉の山翔 天神大名店",
+              "note": "預訂號碼：ZDCSMGZRAA\n【網友最推薦必點】\n・明太子和牛釜飯／炊飯（每桌必點！需煮20–30分鐘建議先點）\n・厚切牛舌（數量限定，酥脆彈牙）\n・綜合肉盤（並／上盛り合わせ）、特選牛腹肉（カイノミ）\n・生牛肉拌蛋黃（ユッケ風）、新鮮厚切牛肝、土鍋白飯（銀シャリ）",
+              "links": [
+                {
+                  "label": "網友食記：娜塔蝦推薦",
+                  "query": "娜塔蝦 肉の山翔"
+                },
+                {
+                  "label": "網友食記：Ailee 實吃心得",
+                  "query": "Ailee 肉の山翔"
+                }
+              ]
+            },
+            {
+              "id": "d1-7",
+              "time": "20:00",
+              "category": "景點",
+              "title": "天神聖誕市集 & 天神中央公園光之森林",
+              "location": "福岡市役所西側交流廣場",
+              "note": "天神會場：福岡市役所西側交流廣場 (17:00–23:00)\n光之森林：天神中央公園 (17:00–22:00)\n【推薦必逛】\n・光之拱門與歐風木造小屋「Hütte」聖誕燈飾\n・年度限定紀念馬克杯（買熱飲可帶回家收藏）\n・歐洲聖誕雜貨、手工蠟燭座、波蘭陶器\n・免費舞台音樂演出＆順遊光之森林（巨型愛心、胡桃鉗、免費幻想馬戲秀）\n【推薦必吃】\n・熱紅酒／熱可可（含限定馬克杯）\n・招牌「螺旋香腸」／德國香腸\n・吉事果與歐風聖誕甜點",
+              "links": [
+                {
+                  "label": "攻略參考：樂吃購！日本",
+                  "query": "福岡 聖誕市集 天神中央公園 光之森林 樂吃購"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-12-23",
+          "label": "12/23",
+          "weekday": "三",
+          "weather": {
+            "location": "太宰府・久留米",
+            "icon": "🌤️",
+            "desc": "多雲時晴",
+            "temp": "5°C~12°C",
+            "rain": "10%"
+          },
+          "items": [
+            {
+              "id": "d2-1",
+              "time": "08:00",
+              "category": "美食",
+              "title": "早餐：BOUL’ANGE（福岡大博多ビル店）",
+              "location": "BOUL'ANGE 福岡大博多ビル店",
+              "note": "07:30-21:00，離飯店步行4分鐘\n【推薦品項】\n・明太子法國、可頌、丹麥麵包",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：BOUL'ANGE 福岡",
+                  "query": "BOUL'ANGE 福岡 推薦 食記"
+                }
+              ]
+            },
+            {
+              "id": "d2-2",
+              "time": "08:30",
+              "category": "交通",
+              "title": "AVIS Budget 取車前往太宰府",
+              "location": "AVIS Budget 福岡博多站前",
+              "note": "約 09:30 抵達太宰府"
+            },
+            {
+              "id": "d2-4",
+              "time": "11:40",
+              "category": "景點",
+              "title": "太宰府散策",
+              "location": "太宰府天滿宮",
+              "note": "隈研吾星巴克、梅枝餅、太鼓橋、一蘭合格拉麵、寶滿宮灶門神社"
+            },
+            {
+              "id": "d2-3",
+              "time": "11:00",
+              "category": "景點",
+              "title": "和服租借：古賀新",
+              "location": "福岡県太宰府市宰府1丁目14-25",
+              "note": "福岡県太宰府市宰府1丁目14-25 プレジデント宰府1F（換裝約40分鐘）"
+            },
+            {
+              "id": "d2-5",
+              "time": "14:00",
+              "category": "美食",
+              "title": "大砲拉麵（久留米）",
+              "location": "大砲ラーメン 本店 久留米",
+              "note": "10:30-21:00\n【推薦品項】\n・昔ラーメン、元味拉麵、煎餃",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：大砲拉麵 久留米",
+                  "query": "大砲ラーメン 久留米 食記 推薦"
+                }
+              ]
+            },
+            {
+              "id": "d2-6",
+              "time": "15:00",
+              "category": "住宿",
+              "title": "飯店Check-in",
+              "location": "久留米公寓",
+              "mapUrl": "https://maps.app.goo.gl/h145crt9mEVdLMmr7",
+              "note": "久留米公寓（502室）(booking)"
+            },
+            {
+              "id": "item-1797810442630",
+              "time": "15:30",
+              "category": "景點",
+              "title": "久留米市區逛逛",
+              "location": "",
+              "note": "市區逛逛：戀木神社、birthday/shimamura、西松屋\n大本山成田山久留米分院（明王寺）",
+              "links": [
+                {
+                  "label": "地圖：戀木神社",
+                  "mapQuery": "恋木神社 福岡"
+                },
+                {
+                  "label": "地圖：Birthday / Shimamura 久留米",
+                  "mapQuery": "バースデイ 久留米"
+                },
+                {
+                  "label": "地圖：西松屋 久留米",
+                  "mapQuery": "西松屋 久留米"
+                },
+                {
+                  "label": "地圖：大本山成田山久留米分院（明王寺）",
+                  "mapQuery": "大本山成田山久留米分院"
+                }
+              ]
+            },
+            {
+              "id": "d2-8",
+              "time": "18:00",
+              "category": "景點",
+              "title": "高良大社夜景",
+              "location": "高良大社",
+              "note": "車程約20分鐘，日落約17:20"
+            },
+            {
+              "id": "d2-7",
+              "time": "19:30",
+              "category": "美食",
+              "title": "晚餐：魚國",
+              "location": "魚國 久留米",
+              "note": "17:00-22:00\n【推薦品項】\n・海鮮定食、刺身拼盤、烤魚",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：魚國 久留米",
+                  "query": "魚國 久留米 推薦 食記"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-12-24",
+          "label": "12/24",
+          "weekday": "四",
+          "weather": {
+            "location": "由布院",
+            "icon": "☁️",
+            "desc": "多雲",
+            "temp": "2°C~9°C",
+            "rain": "30%"
+          },
+          "items": [
+            {
+              "id": "d3-1",
+              "time": "10:00",
+              "category": "景點",
+              "title": "浮羽神社",
+              "location": "浮羽神社",
+              "note": "09:00 出發，車程約1小時，停留30分鐘"
+            },
+            {
+              "id": "d3-2",
+              "time": "12:30",
+              "category": "美食",
+              "title": "抵達由布院：由布まぶし 心（釜飯）",
+              "location": "由布まぶし 心 金鱗湖本店",
+              "note": "地雞/豐後牛釜飯，建議電話預約\n【推薦品項】\n・豐後牛釜飯、地雞釜飯、三吃法",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：由布まぶし 心",
+                  "query": "由布まぶし 心 釜飯 食記"
+                }
+              ]
+            },
+            {
+              "id": "d3-3",
+              "time": "13:30",
+              "category": "景點",
+              "title": "湯之坪街道 & 金鱗湖",
+              "location": "金鱗湖",
+              "note": "童話村、SNOOPY茶屋、金鱗湖賞日落前湖景（日落17:13）\n【推薦逛街順序】\n由布院車站 → 湯之坪街道入口 → Milch 牛奶布丁 → 史努比茶屋（SNOOPY Village）→ Miffy 森之廚房 → 金賞可樂餅 → 由布院花卉村（童話村）→ 金鱗湖（賞夕陽／湖景）\n【推薦必吃小食】\n・金賞可樂餅（外酥內軟，原味／起司）\n・Milch 半熟起司蛋糕（熱食／冷食皆人氣）\n・B-Speak 生乳捲（建議早點買）\n・鞠智 Cucuchi 銅鑼燒＆布丁銅鑼燒\n・Snoopy 茶屋＆Miffy 麵包烘焙坊",
+              "links": [
+                {
+                  "label": "攻略搜尋：湯之坪街道必吃與逛街順序",
+                  "query": "湯之坪街道 必吃 逛街順序 攻略"
+                },
+                {
+                  "label": "攻略搜尋：金鱗湖散策與日落時間",
+                  "query": "由布院 金鱗湖 散步 攻略"
+                }
+              ]
+            },
+            {
+              "id": "d3-4",
+              "time": "17:00",
+              "category": "住宿",
+              "title": "超市採買 & 入住 TERRA Yufuin",
+              "location": "TERRA Yufuin",
+              "note": "MaxValu/A-Coop 採買，KLOOK：TWK727865，泡湯聊天"
+            }
+          ]
+        },
+        {
+          "date": "2026-12-25",
+          "label": "12/25",
+          "weekday": "五",
+          "weather": {
+            "location": "別府・博多",
+            "icon": "⛅",
+            "desc": "晴時多雲",
+            "temp": "4°C~11°C",
+            "rain": "20%"
+          },
+          "items": [
+            {
+              "id": "d4-1",
+              "time": "06:30",
+              "category": "景點",
+              "title": "金鱗湖朝霧",
+              "location": "金鱗湖",
+              "note": "當天日出 07:17"
+            },
+            {
+              "id": "d4-2",
+              "time": "09:30",
+              "category": "景點",
+              "title": "近鐵別府空中纜車",
+              "location": "別府ロープウェイ",
+              "note": "09:00-16:30，大人往返 ¥1,800"
+            },
+            {
+              "id": "d4-3",
+              "time": "11:00",
+              "category": "景點",
+              "title": "海地獄",
+              "location": "海地獄",
+              "note": "門票 ¥100，地獄蒸料理、布丁、午餐迴轉壽司\n【推薦品項】\n・極樂饅頭（地獄蒸氣現蒸，小巧一口一顆超人氣）\n・地獄蒸布丁（入口即化、焦糖香氣濃郁）\n・溫泉蛋（溫泉硫磺香）\n・伴手禮：海地獄藍浴鹽（青色溫泉入浴劑）、大分酸橘相關點心",
+              "links": [
+                {
+                  "label": "攻略搜尋：別府海地獄 必買必吃與介紹",
+                  "query": "別府 海地獄 攻略 必吃 極樂饅頭 布丁"
+                }
+              ]
+            },
+            {
+              "id": "d4-4",
+              "time": "13:00",
+              "category": "景點",
+              "title": "九重夢大吊橋",
+              "location": "九重“夢”大吊橋",
+              "note": "門票 ¥100，停留30分鐘"
+            },
+            {
+              "id": "d4-5",
+              "time": "16:00",
+              "category": "美食",
+              "title": "達摩天婦羅定食 吉塚本店",
+              "location": "だるまの天ぷら定食 吉塚本店",
+              "note": "11:00-21:00，不能預約\n【推薦品項】\n・極定食、穴子天婦羅、明太子天婦羅",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：達摩天婦羅定食",
+                  "query": "だるまの天ぷら定食 吉塚本店 食記"
+                }
+              ]
+            },
+            {
+              "id": "d4-6",
+              "time": "17:00",
+              "category": "景點",
+              "title": "福岡塔看日落/夜景",
+              "location": "福岡塔",
+              "note": "日落 17:16"
+            },
+            {
+              "id": "d4-7",
+              "time": "18:00",
+              "category": "住宿",
+              "title": "博多東急 REI Check-in & 還車",
+              "location": "博多東急REIホテル",
+              "note": "Agoda 雙人房x2，市區停車貴"
+            },
+            {
+              "id": "d4-8",
+              "time": "19:00",
+              "category": "景點",
+              "title": "博多運河城聖誕燈光秀 & 伴手禮",
+              "location": "博多運河城",
+              "note": "B1太陽廣場 20:00/21:00，東館2F GOOD MARKET KYUSHU\n【附近／館內夾娃娃推薦】\n・TAITO STATION 博多運河城店（館內／大型夾娃娃與扭蛋機台多）\n・namco 博多運河城店（館內，景品娃娃與動漫周邊豐富）\n・GiGO 博多／天神周邊店（順路可逛）",
+              "links": [
+                {
+                  "label": "地圖搜尋：TAITO STATION 博多運河城",
+                  "mapQuery": "TAITO STATION キャナルシティ博多"
+                },
+                {
+                  "label": "地圖搜尋：namco 博多運河城",
+                  "mapQuery": "namco キャナルシティ博多"
+                }
+              ]
+            },
+            {
+              "id": "d4-9",
+              "time": "21:15",
+              "category": "美食",
+              "title": "Hakata Tempura NAGAOKA",
+              "location": "Hakata Tempura NAGAOKA",
+              "note": "預約ID：UV4VDR（TableCheck）\n【推薦品項】\n・季節天婦羅套餐、炸蝦、海苔天婦羅",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：Hakata Tempura NAGAOKA",
+                  "query": "Hakata Tempura NAGAOKA 食記"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-12-26",
+          "label": "12/26",
+          "weekday": "六",
+          "weather": {
+            "location": "福岡",
+            "icon": "☀️",
+            "desc": "晴朗",
+            "temp": "6°C~14°C",
+            "rain": "10%"
+          },
+          "items": [
+            {
+              "id": "d5-1",
+              "time": "08:00",
+              "category": "美食",
+              "title": "早餐參考：Dacomecca 麵包",
+              "location": "Dacomecca",
+              "note": "07:00-19:00\n【推薦品項】\n・明太子法國、生甜甜圈、可頌",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：Dacomecca 福岡",
+                  "query": "Dacomecca 福岡 麵包 食記"
+                }
+              ]
+            },
+            {
+              "id": "d5-2",
+              "time": "09:00",
+              "category": "美食",
+              "title": "食堂光 現場候位",
+              "location": "食堂 光 柳橋聯合市場",
+              "note": "渡邊通站 柳橋聯合市場（10:00-14:00）\n【推薦品項】\n・海鮮丼、鮭魚卵丼、烤魚定食",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：食堂光 福岡",
+                  "query": "食堂 光 柳橋聯合市場 食記"
+                }
+              ]
+            },
+            {
+              "id": "d5-3",
+              "time": "11:00",
+              "category": "景點",
+              "title": "櫛田神社、FUK Coffee、FULL FULL 天神店",
+              "location": "フルフル 天神店",
+              "note": "預訂編號：RES16326 / 博多阪急伴手禮"
+            },
+            {
+              "id": "d5-4",
+              "time": "12:00",
+              "category": "美食",
+              "title": "午餐：麵屋兼虎 / Shin Shin 拉麵",
+              "location": "福岡PARCO",
+              "note": "福岡 PARCO 本館 B1F\n【推薦品項】\n・濃厚沾麵、辛味噌沾麵、博多豚骨拉麵",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：麵屋兼虎 Shin Shin 福岡",
+                  "query": "兼虎 ShinShin 福岡 拉麵 食記"
+                }
+              ]
+            },
+            {
+              "id": "d5-5",
+              "time": "13:00",
+              "category": "景點",
+              "title": "天神逛街",
+              "location": "天神地下街",
+              "note": "PARCO、MINA、天神西通り\n【附近夾娃娃／扭蛋推薦】\n・TAITO STATION 福岡天神店（大型機台多、景品豐富，近西鐵天神站）\n・GiGO 福岡天神（娃娃機與一番賞、扭蛋品項齊全）\n・ラウンドワン（ROUND1）福岡天神店（景品與遊戲機種類多，適合晚上續逛）",
+              "links": [
+                {
+                  "label": "地圖：TAITO STATION 福岡天神店",
+                  "mapQuery": "タイトーステーション 福岡天神店"
+                },
+                {
+                  "label": "地圖：GiGO 福岡天神",
+                  "mapQuery": "GiGO 福岡天神"
+                },
+                {
+                  "label": "地圖：ROUND1 福岡天神店",
+                  "mapQuery": "ラウンドワン 福岡天神店"
+                }
+              ]
+            },
+            {
+              "id": "d5-6",
+              "time": "17:30",
+              "category": "美食",
+              "title": "晚餐：西新初喜 本店（壽喜燒）",
+              "location": "西新初喜 本店",
+              "note": "預訂號碼：VWWQZ589QM\n【推薦品項】\n・博多壽喜燒、和牛套餐、蛋液拌飯",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：西新初喜 本店",
+                  "query": "西新初喜 本店 壽喜燒 食記"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-12-27",
+          "label": "12/27",
+          "weekday": "日",
+          "weather": {
+            "location": "福岡",
+            "icon": "⛅",
+            "desc": "晴時多雲",
+            "temp": "7°C~14°C",
+            "rain": "15%"
+          },
+          "items": [
+            {
+              "id": "d6-1",
+              "time": "09:00",
+              "category": "住宿",
+              "title": "退房、行李寄放飯店",
+              "location": "博多東急REIホテル",
+              "note": "博多東急 REI ホテル"
+            },
+            {
+              "id": "d6-2",
+              "time": "10:00",
+              "category": "美食",
+              "title": "早餐：炉端ノいとおかし",
+              "location": "炉端ノいとおかし",
+              "note": "預訂編號：V54S5R（七隈線至六本松站）\n【推薦品項】\n・原始燒鯖魚、炭烤銀鮭、土鍋炊飯",
+              "links": [
+                {
+                  "label": "網友推薦文章搜尋：炉端ノいとおかし",
+                  "query": "炉端ノいとおかし 福岡 食記"
+                }
+              ]
+            },
+            {
+              "id": "item-1797828784119",
+              "time": "11:45",
+              "category": "交通",
+              "title": "FULLFULL天神",
+              "location": "The Full Full",
+              "note": "預約碼：RES16326\n電話：092-791-7431"
+            },
+            {
+              "id": "item-1797830821942",
+              "time": "12:30",
+              "category": "交通",
+              "title": "博多車站",
+              "location": "博多車站",
+              "note": "【博多車站推薦必買伴手禮】\n・AMANBERRY 草莓夾心餅乾（博多阪急 B1 人氣排隊）\n・Press Butter Sand 甘王草莓口味（九州限定）\n・博多通饅頭（博多通りもん）、MENBEI 明太子仙貝\n・如水庵 筑紫餅、努努雞（冷炸雞翅）\n・三日月屋可頌、鈴懸 草莓大福／最中\n【博多車站推薦必吃小食】\n・Il FORNO del MIGNON 可頌（現烤排隊名店）\n・博多麵街道（ShinShin／一幸舍／だるま拉麵）\n・Tanya 烤牛舌定食（たんや HAKATA）\n・努努雞、伊都きんぐ 甘王草莓銅鑼燒",
+              "links": [
+                {
+                  "label": "攻略搜尋：博多車站必買伴手禮清單",
+                  "query": "博多車站 必買 伴手禮 推薦"
+                },
+                {
+                  "label": "攻略搜尋：博多車站必吃美食與小食",
+                  "query": "博多車站 必吃 美食 小食 攻略"
+                }
+              ]
+            },
+            {
+              "id": "d6-3",
+              "time": "14:00",
+              "category": "交通",
+              "title": "抵達福岡機場",
+              "location": "福岡機場國際線航廈",
+              "note": "準備辦理登機\n【福岡機場推薦必買伴手禮】\n・福砂屋長崎蛋糕、努努雞（冷炸雞翅）\n・博多通饅頭（博多通りもん）、MENBEI 明太子仙貝\n・Press Butter Sand 甘王草莓口味（九州限定）、AMANBERRY 草莓夾心餅乾\n・三日月屋可頌、山口油屋福太郎明太子\n【福岡機場推薦必吃小食】\n・國內線「拉麵滑走路」各家名店拉麵\n・因幡烏龍麵／牧のうどん\n・伊都きんぐ 甘王草莓銅鑼燒（どらきんぐ）\n・國際線管制區免稅店咖啡＆輕食",
+              "links": [
+                {
+                  "label": "攻略搜尋：福岡機場必買伴手禮清單",
+                  "query": "福岡機場 必買 伴手禮 推薦"
+                },
+                {
+                  "label": "攻略搜尋：福岡機場必吃美食與小食",
+                  "query": "福岡機場 必吃 美食 拉麵滑走路 攻略"
+                }
+              ]
+            },
+            {
+              "id": "d6-4",
+              "time": "16:20",
+              "category": "交通",
+              "title": "返台航班 FUK → TPE",
+              "location": "桃園國際機場",
+              "note": "18:10 抵達桃園機場，搭機捷回家"
+            }
+          ]
+        }
+      ],
+      "expenses": [],
+      "ootd": {},
+      "cart": {
+        "無印良品": [],
+        "唐吉軻德": [],
+        "UNIQLO/GU": []
+      }
+    };
+
+    // --- Safe Storage Helpers ---
+    function cloneData(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return cloneData(fallback);
+        return JSON.parse(raw);
+      } catch {
+        return cloneData(fallback);
+      }
+    }
+
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (err) {
+        console.error("localStorage save failed:", err);
+        showToast("本機儲存空間不足，請減少照片數量");
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      const text = document.getElementById("toastText");
+      if (!box || !text) return;
+      text.textContent = msg;
+      box.classList.remove("opacity-0");
+      box.classList.add("opacity-100");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        box.classList.remove("opacity-100");
+        box.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    // --- App State ---
+    let days = loadJSON(SCHEDULE_KEY, BACKUP_PAYLOAD.schedule);
+    let expenses = loadJSON(EXPENSE_KEY, BACKUP_PAYLOAD.expenses);
+    let ootdMap = loadJSON(OOTD_KEY, BACKUP_PAYLOAD.ootd);
+    let cartMap = (() => {
+      const loaded = loadJSON(CART_KEY, BACKUP_PAYLOAD.cart);
+      const merged = cloneData(BACKUP_PAYLOAD.cart);
+      if (loaded && typeof loaded === "object") {
+        Object.entries(loaded).forEach(([k, v]) => {
+          merged[k] = Array.isArray(v) ? v : [];
+        });
+      }
+      return merged;
+    })();
+
+    let activeTab = days[0]?.date || "2026-12-22";
+    let editingTarget = null; // { dayDate, itemId }
+    let editingCartItem = null; // { store, id }
+    let pendingAddPhotos = {}; // { [store]: dataUrl }
+    let pendingEditPhoto = null; // dataUrl | "" | null
+    let quickPhotoTarget = null; // { store, id }
+    let storePendingDelete = null;
+
+    // --- Cloud Sync Runtime State ---
+    let cloudSync = {
+      connected: false,
+      saveTripMeta: async () => {},
+      saveExpense: async () => {},
+      deleteExpense: async () => {},
+      saveOotd: async () => {},
+      deleteOotd: async () => {},
+      saveCartPhoto: async () => {},
+      deleteCartPhoto: async () => {},
+      seedAll: async () => {},
+      disconnect: () => {}
+    };
+
+    function updateSyncBadge(connected, label) {
+      const badge = document.getElementById("syncStatusBadge");
+      if (!badge) return;
+      if (connected) {
+        badge.textContent = label || "☁️ 雲端同步中";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EDF3EE] border border-[#C7DDC9] text-[#3B6648]";
+      } else {
+        badge.textContent = label || "📱 本機離線模式";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F4F1E8] border border-[#DED9CA] text-[#6E6A5F]";
+      }
+    }
+
+    function buildCartMetaWithoutPhotos() {
+      const meta = {};
+      Object.entries(cartMap).forEach(([store, list]) => {
+        meta[store] = (list || []).map(({ photo, ...rest }) => rest);
+      });
+      return meta;
+    }
+
+    function persistScheduleAndSync() {
+      saveJSON(SCHEDULE_KEY, days);
+      cloudSync.saveTripMeta({ schedule: days, cartStores: buildCartMetaWithoutPhotos() });
+    }
+
+    function persistCartMetaAndSync() {
+      saveJSON(CART_KEY, cartMap);
+      cloudSync.saveTripMeta({ schedule: days, cartStores: buildCartMetaWithoutPhotos() });
+    }
+
+    // --- Image Compression (Canvas -> JPEG Data URL under Firestore 1MB doc limit) ---
+    function compressImageFile(file, maxSize = 650, quality = 0.60) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("讀取圖片失敗"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("解析圖片失敗"));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSize || height > maxSize) {
+              if (width >= height) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // --- Link Builder ---
+    function buildLinkHref(link, item) {
+      if (link.mapUrl) return link.mapUrl;
+      if (link.mapQuery) {
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(link.mapQuery)}`;
+      }
+      if (link.query) {
+        return `https://www.google.com/search?q=${encodeURIComponent(link.query)}`;
+      }
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location || item.title)}`;
+    }
+
+    function buildLocationMapHref(item) {
+      if (item.mapUrl) return item.mapUrl;
+      const q = item.location || item.title;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    }
+
+    function categoryBadgeClass(cat) {
+      switch (cat) {
+        case "交通": return "bg-[#E8F0F6] text-[#35607A] border-[#C9DCE8]";
+        case "住宿": return "bg-[#F4ECE1] text-[#7A5634] border-[#E3D1B8]";
+        case "美食": return "bg-[#FBEAE6] text-[#9A4738] border-[#ECCAC2]";
+        default: return "bg-[#EAF3EC] text-[#3C6E47] border-[#C7DEC9]";
+      }
+    }
+
+    // --- Settlement Calculator (Simplified Debts per Currency) ---
+    function calculateSettlements(dayExpenses) {
+      const result = { JPY: [], TWD: [], totals: { JPY: 0, TWD: 0 } };
+      ["JPY", "TWD"].forEach((curr) => {
+        const list = dayExpenses.filter((e) => e.currency === curr && Number(e.amount) > 0);
+        if (!list.length) return;
+        const balances = {};
+        MEMBERS.forEach((m) => (balances[m] = 0));
+
+        list.forEach((exp) => {
+          const amt = Number(exp.amount);
+          result.totals[curr] += amt;
+          const parts = Array.isArray(exp.participants) && exp.participants.length > 0
+            ? exp.participants
+            : MEMBERS;
+          const share = amt / parts.length;
+          if (balances[exp.payer] !== undefined) {
+            balances[exp.payer] += amt;
+          }
+          parts.forEach((p) => {
+            if (balances[p] !== undefined) {
+              balances[p] -= share;
+            }
+          });
+        });
+
+        const debtors = [];
+        const creditors = [];
+        MEMBERS.forEach((m) => {
+          const b = Math.round(balances[m] * 100) / 100;
+          if (b < -0.5) debtors.push({ name: m, amount: -b });
+          else if (b > 0.5) creditors.push({ name: m, amount: b });
+        });
+
+        let i = 0;
+        let j = 0;
+        while (i < debtors.length && j < creditors.length) {
+          const pay = Math.min(debtors[i].amount, creditors[j].amount);
+          const rounded = curr === "JPY" ? Math.round(pay) : Math.round(pay * 10) / 10;
+          if (rounded > 0) {
+            result[curr].push({ from: debtors[i].name, to: creditors[j].name, amount: rounded });
+          }
+          debtors[i].amount -= pay;
+          creditors[j].amount -= pay;
+          if (debtors[i].amount < 0.5) i++;
+          if (creditors[j].amount < 0.5) j++;
+        }
+      });
+      return result;
+    }
+
+    // --- Render Tabs ---
+    function renderTabs() {
+      const nav = document.getElementById("tabsNav");
+      const dayTabs = days.map((d) => {
+        const isActive = activeTab === d.date;
+        return `
+          <button type="button" data-tab="${escapeHtml(d.date)}"
+            class="soft-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${
+              isActive
+                ? "bg-[#6B8E6E] text-white border-[#58785B] shadow-[2px_2px_0px_#C9D5C6]"
+                : "bg-white text-[#3E3A32] border-[#E0E5D5] hover:bg-[#FAF8F3]"
+            }">
+            ${escapeHtml(d.label)}（${escapeHtml(d.weekday)}）
+          </button>
+        `;
+      });
+
+      const cartActive = activeTab === "cart";
+      const cartTab = `
+        <button type="button" data-tab="cart"
+          class="soft-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${
+            cartActive
+              ? "bg-[#6B8E6E] text-white border-[#58785B] shadow-[2px_2px_0px_#C9D5C6]"
+              : "bg-white text-[#3E3A32] border-[#E0E5D5] hover:bg-[#FAF8F3]"
+          }">
+          🛒 購物車
+        </button>
+      `;
+
+      nav.innerHTML = dayTabs.join("") + cartTab;
+      nav.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTab = btn.getAttribute("data-tab");
+          render();
+        });
+      });
+    }
+
+    // --- Render Cart Tab ---
+    function renderCartTab(main) {
+      const storeNames = Object.keys(cartMap);
+      let totalJPY = 0;
+      let totalTWD = 0;
+      let totalItems = 0;
+
+      storeNames.forEach((store) => {
+        (cartMap[store] || []).forEach((it) => {
+          totalItems += 1;
+          const amt = Number(it.amount) || 0;
+          if (it.currency === "TWD") totalTWD += amt;
+          else totalJPY += amt;
+        });
+      });
+
+      const storeCardsHtml = storeNames.map((store) => {
+        const items = cartMap[store] || [];
+        let storeJPY = 0;
+        let storeTWD = 0;
+        items.forEach((it) => {
+          const amt = Number(it.amount) || 0;
+          if (it.currency === "TWD") storeTWD += amt;
+          else storeJPY += amt;
+        });
+
+        const isCustomStore = !DEFAULT_CART_STORES.includes(store);
+        const pendingPhoto = pendingAddPhotos[store] || "";
+
+        const itemsHtml = items.length === 0
+          ? `<p class="text-xs text-[#8D887A] py-2">尚未新增品項</p>`
+          : items.map((it) => {
+              const isEditing = editingCartItem && editingCartItem.store === store && editingCartItem.id === it.id;
+              if (isEditing) {
+                const activeEditPhoto = pendingEditPhoto === null ? (it.photo || "") : pendingEditPhoto;
+                return `
+                  <form data-cart-edit-form data-store="${escapeHtml(store)}" data-id="${escapeHtml(it.id)}"
+                    class="p-3 rounded-xl bg-[#FAF8F3] border border-[#DCE1D0] space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input name="name" type="text" required value="${escapeHtml(it.name)}" placeholder="品項名稱"
+                        class="sm:col-span-2 bg-white border border-[#E0E5D5] rounded-lg px-2.5 py-1.5 text-xs" />
+                      <div class="flex gap-1.5">
+                        <select name="currency" class="bg-white border border-[#E0E5D5] rounded-lg px-2 py-1.5 text-xs">
+                          <option value="JPY" ${it.currency === "JPY" ? "selected" : ""}>JPY</option>
+                          <option value="TWD" ${it.currency === "TWD" ? "selected" : ""}>TWD</option>
+                        </select>
+                        <input name="amount" type="number" step="any" min="0" required value="${escapeHtml(it.amount)}"
+                          class="w-full bg-white border border-[#E0E5D5] rounded-lg px-2.5 py-1.5 text-xs" />
+                      </div>
+                    </div>
+                    <input name="note" type="text" value="${escapeHtml(it.note || "")}" placeholder="備註（選填）"
+                      class="w-full bg-white border border-[#E0E5D5] rounded-lg px-2.5 py-1.5 text-xs" />
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        ${activeEditPhoto ? `<img src="${escapeHtml(activeEditPhoto)}" alt="預覽" class="w-11 h-11 object-cover rounded-lg border border-[#DCE1D0]" />` : ""}
+                        <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-white border border-[#DCE1D0] text-[11px] font-bold text-[#3E3A32]">
+                          📷 ${activeEditPhoto ? "更換照片" : "上傳照片"}
+                          <input type="file" accept="image/*" data-edit-photo-input class="hidden" />
+                        </label>
+                        ${activeEditPhoto ? `<button type="button" data-remove-edit-photo class="px-2 py-1 rounded-lg bg-[#FDF0EF] text-[11px] font-bold text-[#A94442]">移除照片</button>` : ""}
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" data-cart-cancel-edit class="px-3 py-1 rounded-lg bg-[#EFECE2] text-xs font-bold text-[#3E3A32]">取消</button>
+                        <button type="submit" class="px-3 py-1 rounded-lg bg-[#6B8E6E] text-xs font-bold text-white">儲存</button>
+                      </div>
+                    </div>
+                  </form>
+                `;
+              }
+
+              return `
+                <div class="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-[#FAF8F3] border border-[#ECE8DC]">
+                  <div class="flex items-start gap-2.5 min-w-0">
+                    ${it.photo
+                      ? `<button type="button" data-lightbox="${escapeHtml(it.photo)}" class="shrink-0 w-12 h-12 rounded-lg overflow-hidden border border-[#DCE1D0]">
+                           <img src="${escapeHtml(it.photo)}" alt="${escapeHtml(it.name)}" class="w-full h-full object-cover" />
+                         </button>`
+                      : `<button type="button" data-quick-photo-store="${escapeHtml(store)}" data-quick-photo-id="${escapeHtml(it.id)}"
+                           class="shrink-0 w-12 h-12 rounded-lg border border-dashed border-[#CBD2C0] bg-white flex items-center justify-center text-xs text-[#6E6A5F] hover:bg-[#F3F5EE]" title="上傳照片">
+                           📷
+                         </button>`
+                    }
+                    <div class="min-w-0">
+                      <p class="text-sm font-bold text-[#3E3A32] break-words">${escapeHtml(it.name)}</p>
+                      ${it.note ? `<p class="text-xs text-[#6E6A5F] break-words">${escapeHtml(it.note)}</p>` : ""}
+                      <p class="text-xs font-bold text-[#4B6F52] mt-0.5">
+                        ${escapeHtml(it.currency || "JPY")} ${Number(it.amount || 0).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-quick-photo-store="${escapeHtml(store)}" data-quick-photo-id="${escapeHtml(it.id)}"
+                      class="px-2 py-1 rounded-lg bg-white border border-[#E0E5D5] text-[11px] font-bold text-[#3E3A32]" title="更換／上傳照片">
+                      📷
+                    </button>
+                    <button type="button" data-cart-edit-store="${escapeHtml(store)}" data-cart-edit-id="${escapeHtml(it.id)}"
+                      class="px-2 py-1 rounded-lg bg-white border border-[#E0E5D5] text-[11px] font-bold text-[#3E3A32]">
+                      編輯
+                    </button>
+                    <button type="button" data-cart-del="${escapeHtml(store)}" data-cart-id="${escapeHtml(it.id)}"
+                      class="px-2 py-1 rounded-lg bg-[#FDF0EF] border border-[#ECC8C5] text-[11px] font-bold text-[#A94442]">
+                      刪除
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+        return `
+          <section class="paper-card p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE2] pb-2.5">
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-[#3E3A32]">🏬 ${escapeHtml(store)}</h2>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F3F5EE] text-[#4B6F52]">
+                  ${items.length} 件
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-[#6E6A5F]">
+                  小計：¥${storeJPY.toLocaleString()}${storeTWD > 0 ? ` / NT$${storeTWD.toLocaleString()}` : ""}
+                </span>
+                ${isCustomStore
+                  ? `<button type="button" data-delete-store="${escapeHtml(store)}"
+                       class="px-2 py-1 rounded-lg bg-[#FDF0EF] border border-[#ECC8C5] text-[11px] font-bold text-[#A94442]">
+                       刪除商店
+                     </button>`
+                  : ""
+                }
+              </div>
+            </div>
+
+            <div class="space-y-2">${itemsHtml}</div>
+
+            <form data-cart-add-form data-store="${escapeHtml(store)}"
+              class="pt-2 border-t border-[#EFECE2] grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input name="name" type="text" required placeholder="買了什麼？"
+                class="sm:col-span-4 bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-xs" />
+              <select name="currency" class="sm:col-span-2 bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-2 py-2 text-xs">
+                <option value="JPY">JPY</option>
+                <option value="TWD">TWD</option>
+              </select>
+              <input name="amount" type="number" step="any" min="0" required placeholder="金額"
+                class="sm:col-span-2 bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-xs" />
+              <input name="note" type="text" placeholder="備註（選填）"
+                class="sm:col-span-2 bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-2.5 py-2 text-xs" />
+              <div class="sm:col-span-2 flex items-center gap-1.5">
+                <label class="cursor-pointer shrink-0 px-2.5 py-2 rounded-xl bg-white border border-[#DCE1D0] text-xs font-bold text-[#3E3A32]" title="上傳商品照片">
+                  ${pendingPhoto ? "✅📷" : "📷"}
+                  <input type="file" accept="image/*" data-add-photo-input class="hidden" />
+                </label>
+                <button type="submit"
+                  class="soft-btn w-full px-3 py-2 rounded-xl bg-[#6B8E6E] text-xs font-bold text-white shadow-[2px_2px_0px_#C9D5C6]">
+                  新增
+                </button>
+              </div>
+              ${pendingPhoto
+                ? `<div class="sm:col-span-12 flex items-center gap-2">
+                     <img src="${escapeHtml(pendingPhoto)}" alt="待上傳商品照" class="w-10 h-10 rounded-lg object-cover border border-[#DCE1D0]" />
+                     <span class="text-[11px] text-[#6E6A5F]">已附帶壓縮照片</span>
+                     <button type="button" data-clear-add-photo="${escapeHtml(store)}" class="text-[11px] font-bold text-[#A94442]">移除</button>
+                   </div>`
+                : ""
+              }
+            </form>
+          </section>
+        `;
+      }).join("");
+
+      main.innerHTML = `
+        <section class="paper-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[#3E3A32]">🛒 購物車總覽</h2>
+            <p class="text-xs text-[#6E6A5F]">共 ${totalItems} 件商品 · 支援自訂商店與商品照片上傳</p>
+          </div>
+          <div class="text-right text-sm font-bold text-[#3E3A32]">
+            <div>JPY ¥${totalJPY.toLocaleString()}</div>
+            <div class="text-xs text-[#6E6A5F]">TWD NT$${totalTWD.toLocaleString()}</div>
+          </div>
+        </section>
+
+        <section class="paper-card p-4">
+          <form id="addStoreForm" class="flex flex-col sm:flex-row gap-2">
+            <input id="newStoreName" type="text" required placeholder="新增自訂商店／項目（例如：藥妝店、博多阪急）"
+              class="flex-1 bg-[#FAF8F3] border border-[#E0E5D5] rounded-xl px-3 py-2 text-xs" />
+            <button type="submit"
+              class="soft-btn px-4 py-2 rounded-xl bg-[#6B8E6E] text-xs font-bold text-white shadow-[2px_2px_0px_#C9D5C6]">
+              + 新增商店
+            </button>
+          </form>
+        </section>
+
+        ${storeCardsHtml}
+      `;
+
+      // Bind Custom Store Add
+      document.getElementById("addStoreForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("newStoreName");
+        const storeName = input.value.trim();
+        if (!storeName) return;
+        if (Object.prototype.hasOwnProperty.call(cartMap, storeName)) {
+          showToast(`「${storeName}」已存在`);
+          return;
+        }
+        cartMap[storeName] = [];
+        persistCartMetaAndSync();
+        showToast(`已新增商店「${storeName}」`);
+        render();
+      });
+
+      // Bind Delete Custom Store
+      main.querySelectorAll("[data-delete-store]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const storeName = btn.getAttribute("data-delete-store");
+          storePendingDelete = storeName;
+          document.getElementById("confirmDeleteStoreText").textContent =
+            `確定要刪除自訂商店「${storeName}」及其底下的所有商品與照片嗎？`;
+          const m = document.getElementById("confirmDeleteStoreModal");
+          m.classList.remove("hidden");
+          m.classList.add("flex");
+        });
+      });
+
+      // Bind Add Photo Input per Store
+      main.querySelectorAll("[data-cart-add-form]").forEach((form) => {
+        const store = form.getAttribute("data-store");
+        const fileInput = form.querySelector("[data-add-photo-input]");
+        fileInput?.addEventListener("change", async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            pendingAddPhotos[store] = await compressImageFile(file);
+            showToast("已壓縮商品照片");
+            render();
+          } catch {
+            showToast("圖片壓縮失敗");
+          }
+        });
+
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = form.querySelector('[name="name"]').value.trim();
+          const currency = form.querySelector('[name="currency"]').value;
+          const amount = parseFloat(form.querySelector('[name="amount"]').value) || 0;
+          const note = form.querySelector('[name="note"]').value.trim();
+          const photo = pendingAddPhotos[store] || "";
+          const newItemId = "cart-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+
+          cartMap[store] = cartMap[store] || [];
+          cartMap[store].push({ id: newItemId, name, amount, currency, note, photo });
+          delete pendingAddPhotos[store];
+          persistCartMetaAndSync();
+          if (photo) cloudSync.saveCartPhoto(newItemId, photo);
+          showToast(`已新增至「${store}」`);
+          render();
+        });
+      });
+
+      main.querySelectorAll("[data-clear-add-photo]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          delete pendingAddPhotos[btn.getAttribute("data-clear-add-photo")];
+          render();
+        });
+      });
+
+      // Bind Quick Photo Upload
+      main.querySelectorAll("[data-quick-photo-store]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          quickPhotoTarget = {
+            store: btn.getAttribute("data-quick-photo-store"),
+            id: btn.getAttribute("data-quick-photo-id")
+          };
+          document.getElementById("cartQuickPhotoInput").click();
+        });
+      });
+
+      // Bind Edit Cart Item
+      main.querySelectorAll("[data-cart-edit-store]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          editingCartItem = {
+            store: btn.getAttribute("data-cart-edit-store"),
+            id: btn.getAttribute("data-cart-edit-id")
+          };
+          pendingEditPhoto = null;
+          render();
+        });
+      });
+
+      main.querySelectorAll("[data-cart-edit-form]").forEach((form) => {
+        const store = form.getAttribute("data-store");
+        const id = form.getAttribute("data-id");
+
+        form.querySelector("[data-edit-photo-input]")?.addEventListener("change", async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            pendingEditPhoto = await compressImageFile(file);
+            render();
+          } catch {
+            showToast("圖片壓縮失敗");
+          }
+        });
+
+        form.querySelector("[data-remove-edit-photo]")?.addEventListener("click", () => {
+          pendingEditPhoto = "";
+          render();
+        });
+
+        form.querySelector("[data-cart-cancel-edit]")?.addEventListener("click", () => {
+          editingCartItem = null;
+          pendingEditPhoto = null;
+          render();
+        });
+
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = form.querySelector('[name="name"]').value.trim();
+          const currency = form.querySelector('[name="currency"]').value;
+          const amount = parseFloat(form.querySelector('[name="amount"]').value) || 0;
+          const note = form.querySelector('[name="note"]').value.trim();
+
+          cartMap[store] = (cartMap[store] || []).map((it) => {
+            if (it.id !== id) return it;
+            const nextPhoto = pendingEditPhoto === null ? (it.photo || "") : pendingEditPhoto;
+            return { ...it, name, amount, currency, note, photo: nextPhoto };
+          });
+
+          if (pendingEditPhoto !== null) {
+            if (pendingEditPhoto) cloudSync.saveCartPhoto(id, pendingEditPhoto);
+            else cloudSync.deleteCartPhoto(id);
+          }
+          editingCartItem = null;
+          pendingEditPhoto = null;
+          persistCartMetaAndSync();
+          showToast(`已更新「${store}」品項`);
+          render();
+        });
+      });
+
+      // Bind Delete Cart Item
+      main.querySelectorAll("[data-cart-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const store = btn.getAttribute("data-cart-del");
+          const id = btn.getAttribute("data-cart-id");
+          cartMap[store] = (cartMap[store] || []).filter((it) => it.id !== id);
+          if (editingCartItem && editingCartItem.store === store && editingCartItem.id === id) {
+            editingCartItem = null;
+            pendingEditPhoto = null;
+          }
+          persistCartMetaAndSync();
+          cloudSync.deleteCartPhoto(id);
+          showToast("已刪除購物車品項");
+          render();
+        });
+      });
+
+      // Bind Lightbox
+      main.querySelectorAll("[data-lightbox]").forEach((btn) => {
+        btn.addEventListener("click", () => openLightbox(btn.getAttribute("data-lightbox")));
+      });
+    }
+
+    // --- Render Day View ---
+    function renderDayView(main, day) {
+      const w = day.weather || {};
+      const items = day.items || [];
+      const dayExpenses = expenses.filter((e) => (e.dayDate || e.date) === day.date);
+      const settlement = calculateSettlements(dayExpenses);
+      const ootdPhoto = ootdMap[day.date] || "";
+
+      const weatherCardHtml = `
+        <section class="paper-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-3xl">${escapeHtml(w.icon || "⛅")}</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-[#3E3A32]">${escapeHtml(day.label)}（${escapeHtml(day.weekday)}）· ${escapeHtml(w.location || "福岡")}</h2>
+              </div>
+              <p class="text-xs text-[#6E6A5F]">${escapeHtml(w.desc || "")} · 降雨機率 ${escapeHtml(w.rain || "")}</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm font-bold text-[#3E3A32]">${escapeHtml(w.temp || "")}</div>
+            <button type="button" id="addItemBtn"
+              class="soft-btn mt-1 px-3 py-1 rounded-xl bg-[#6B8E6E] text-xs font-bold text-white shadow-[2px_2px_0px_#C9D5C6]">
+              + 新增行程
+            </button>
+          </div>
+        </section>
+      `;
+
+      const timelineHtml = items.map((item, idx) => {
+        const linksHtml = Array.isArray(item.links) && item.links.length > 0
+          ? `<div class="flex flex-wrap gap-1.5 mt-2">
+               ${item.links.map((lk) => `
+                 <a href="${escapeHtml(buildLinkHref(lk, item))}" target="_blank" rel="noopener noreferrer"
+                   class="px-2.5 py-1 rounded-lg bg-[#F4F6EE] border border-[#DCE3CE] text-[11px] font-bold text-[#46684C] hover:bg-[#E8EFE0]">
+                   ${escapeHtml(lk.label || "相關連結")} ↗
+                 </a>
+               `).join("")}
+             </div>`
+          : "";
+
+        const locHtml = item.location
+          ? `<a href="${escapeHtml(buildLocationMapHref(item))}" target="_blank" rel="noopener noreferrer"
+               class="text-xs font-medium text-[#4B6F52] underline decoration-[#B8CCB9] hover:text-[#2F4E35]">
+               📍 ${escapeHtml(item.location)}
+             </a>`
+          : "";
+
+        return `
+          <article class="paper-card p-4 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded-lg bg-[#EFECE2] text-xs font-bold text-[#3E3A32]">
+                  ${escapeHtml(item.time || "")}
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${categoryBadgeClass(item.category)}">
+                  ${escapeHtml(item.category || "景點")}
+                </span>
+                <h3 class="text-sm sm:text-base font-bold text-[#3E3A32] break-words">
+                  ${escapeHtml(item.title || "")}
+                </h3>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-move-item="${escapeHtml(item.id)}" data-dir="-1" ${idx === 0 ? "disabled" : ""}
+                  class="px-1.5 py-1 rounded-lg bg-[#FAF8F3] border border-[#E4E0D3] text-[11px] disabled:opacity-35">↑</button>
+                <button type="button" data-move-item="${escapeHtml(item.id)}" data-dir="1" ${idx === items.length - 1 ? "disabled" : ""}
+                  class="px-1.5 py-1 rounded-lg bg-[#FAF8F3] border border-[#E4E0D3] text-[11px] disabled:opacity-35">↓</button>
+                <button type="button" data-edit-item="${escapeHtml(item.id)}"
+                  class="px-2 py-1 rounded-lg bg-[#FAF8F3] border border-[#E4E0D3] text-[11px] font-bold text-[#3E3A32]">編輯</button>
+                <button type="button" data-delete-item="${escapeHtml(item.id)}"
+                  class="px-2 py-1 rounded-lg bg-[#FDF0EF] border border-[#ECC8C5] text-[11px] font-bold text-[#A94442]">刪除</button>
+              </div>
+            </div>
+            ${locHtml ? `<div>${locHtml}</div>` : ""}
+            ${item.note ? `<p class="text-xs text-[#555046] whitespace-pre-line leading-relaxed break-words">${escapeHtml(item.note)}</p>` : ""}
+            ${linksHtml}
+          </article>
+        `;
+      }).join("");
+
+      const expListHtml = dayExpenses.length === 0
+        ? `<p class="text-xs text-[#8D887A]">今日尚無記帳紀錄</p>`
+        : dayExpenses.map((exp) => {
+            const parts = Array.isArray(exp.participants) && exp.participants.length > 0
+              ? exp.participants.join("、")
+              : MEMBERS.join("、");
+            return `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FAF8F3] border border-[#ECE8DC]">
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-[#3E3A32] break-words">
+                    ${escapeHtml(exp.title)} · <span class="text-[#4B6F52]">${escapeHtml(exp.currency)} ${Number(exp.amount).toLocaleString()}</span>
+                  </p>
+                  <p class="text-[11px] text-[#6E6A5F]">付款：${escapeHtml(exp.payer)} · 分攤：${escapeHtml(parts)}</p>
+                </div>
+                <button type="button" data-del-day-exp="${escapeHtml(exp.id)}"
+                  class="px-2 py-1 rounded-lg bg-[#FDF0EF] border border-[#ECC8C5] text-[11px] font-bold text-[#A94442] shrink-0">
+                  刪除
+                </button>
+              </div>
+            `;
+          }).join("");
+
+      const renderSettlementLines = (curr, symbol, lines) => {
+        if (!lines.length) return `<p class="text-[11px] text-[#8D887A]">${curr} 無需轉帳</p>`;
+        return lines.map((l) => `
+          <div class="text-xs font-bold text-[#3E3A32] bg-[#EDF3EE] border border-[#C7DDC9] rounded-lg px-2.5 py-1.5">
+            ${escapeHtml(l.from)} → ${escapeHtml(l.to)}：${symbol}${Number(l.amount).toLocaleString()}
+          </div>
+        `).join("");
+      };
+
+      const dailyExpenseCardHtml = `
+        <section class="paper-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-[#3E3A32]">💰 今日記帳</h2>
+            <div class="text-xs font-bold text-[#6E6A5F]">
+              JPY ¥${settlement.totals.JPY.toLocaleString()} · TWD NT$${settlement.totals.TWD.toLocaleString()}
+            </div>
+          </div>
+
+          <form id="quickDayExpenseForm" class="space-y-2.5 p-3 rounded-xl bg-[#FAF8F3] border border-[#E6E2D6]">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="qExpTitle" type="text" required placeholder="項目（例如：晚餐、車資）"
+                class="sm:col-span-5 bg-white border border-[#E0E5D5] rounded-xl px-3 py-2 text-xs" />
+              <select id="qExpCurrency" class="sm:col-span-2 bg-white border border-[#E0E5D5] rounded-xl px-2 py-2 text-xs">
+                <option value="JPY">JPY</option>
+                <option value="TWD">TWD</option>
+              </select>
+              <input id="qExpAmount" type="number" step="any" min="0.01" required placeholder="金額"
+                class="sm:col-span-2 bg-white border border-[#E0E5D5] rounded-xl px-2.5 py-2 text-xs" />
+              <select id="qExpPayer" class="sm:col-span-3 bg-white border border-[#E0E5D5] rounded-xl px-2.5 py-2 text-xs">
+                ${MEMBERS.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)} 先付</option>`).join("")}
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold text-[#6E6A5F]">分攤：</span>
+                ${MEMBERS.map((m) => `
+                  <label class="inline-flex items-center gap-1 text-xs text-[#3E3A32] cursor-pointer">
+                    <input type="checkbox" name="qExpMember" value="${escapeHtml(m)}" checked class="rounded accent-[#6B8E6E]" />
+                    ${escapeHtml(m)}
+                  </label>
+                `).join("")}
+              </div>
+              <button type="submit"
+                class="soft-btn px-3.5 py-1.5 rounded-xl bg-[#6B8E6E] text-xs font-bold text-white shadow-[2px_2px_0px_#C9D5C6]">
+                + 記一筆
+              </button>
+            </div>
+          </form>
+
+          <div class="space-y-2">${expListHtml}</div>
+
+          <div class="pt-2 border-t border-[#EFECE2] space-y-2">
+            <h3 class="text-xs font-bold text-[#6E6A5F]">當日結算（誰要給誰多少錢）</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold text-[#4B6F52]">日幣 JPY</div>
+                ${renderSettlementLines("JPY", "¥", settlement.JPY)}
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold text-[#4B6F52]">台幣 TWD</div>
+                ${renderSettlementLines("TWD", "NT$", settlement.TWD)}
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+
+      const ootdCardHtml = `
+        <section class="paper-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-[#3E3A32]">👗 今日 OOTD</h2>
+            <div class="flex items-center gap-2">
+              <button type="button" id="ootdUploadBtn"
+                class="soft-btn px-3 py-1.5 rounded-xl bg-[#6B8E6E] text-xs font-bold text-white shadow-[2px_2px_0px_#C9D5C6]">
+                📷 上傳／更換照片
+              </button>
+              ${ootdPhoto
+                ? `<button type="button" id="clearOotdBtn"
+                     class="px-2.5 py-1.5 rounded-xl bg-[#FDF0EF] border border-[#ECC8C5] text-xs font-bold text-[#A94442]">
+                     清除
+                   </button>`
+                : ""
+              }
+            </div>
+          </div>
+          ${ootdPhoto
+            ? `<button type="button" id="ootdPreviewBtn" class="block w-full overflow-hidden rounded-xl border border-[#E0E5D5]">
+                 <img src="${escapeHtml(ootdPhoto)}" alt="${escapeHtml(day.label)} OOTD" class="w-full max-h-96 object-cover" />
+               </button>`
+            : `<div class="rounded-xl border border-dashed border-[#CBD2C0] bg-[#FAF8F3] py-8 text-center text-xs text-[#6E6A5F]">
+                 尚未上傳 ${escapeHtml(day.label)} 的穿搭照片（上傳後會自動壓縮並同步）
+               </div>`
+          }
+        </section>
+      `;
+
+      main.innerHTML = weatherCardHtml + `<div class="space-y-3">${timelineHtml}</div>` + dailyExpenseCardHtml + ootdCardHtml;
+
+      // Bind Add Item
+      document.getElementById("addItemBtn")?.addEventListener("click", () => {
+        editingTarget = { dayDate: day.date, itemId: null };
+        document.getElementById("editModalTitle").textContent = `新增 ${day.label} 行程`;
+        document.getElementById("editTime").value = "12:00";
+        document.getElementById("editCategory").value = "景點";
+        document.getElementById("editTitle").value = "";
+        document.getElementById("editLocation").value = "";
+        document.getElementById("editNote").value = "";
+        document.getElementById("deleteItemBtn").classList.add("hidden");
+        const m = document.getElementById("editModal");
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+      });
+
+      // Bind Edit Item
+      main.querySelectorAll("[data-edit-item]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const itemId = btn.getAttribute("data-edit-item");
+          const target = (day.items || []).find((i) => i.id === itemId);
+          if (!target) return;
+          editingTarget = { dayDate: day.date, itemId };
+          document.getElementById("editModalTitle").textContent = `編輯 ${day.label} 行程`;
+          document.getElementById("editTime").value = target.time || "12:00";
+          document.getElementById("editCategory").value = target.category || "景點";
+          document.getElementById("editTitle").value = target.title || "";
+          document.getElementById("editLocation").value = target.location || "";
+          document.getElementById("editNote").value = target.note || "";
+          document.getElementById("deleteItemBtn").classList.remove("hidden");
+          const m = document.getElementById("editModal");
+          m.classList.remove("hidden");
+          m.classList.add("flex");
+        });
+      });
+
+      // Bind Move Item
+      main.querySelectorAll("[data-move-item]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const itemId = btn.getAttribute("data-move-item");
+          const dir = Number(btn.getAttribute("data-dir"));
+          days = days.map((d) => {
+            if (d.date !== day.date) return d;
+            const arr = [...(d.items || [])];
+            const idx = arr.findIndex((i) => i.id === itemId);
+            const targetIdx = idx + dir;
+            if (idx < 0 || targetIdx < 0 || targetIdx >= arr.length) return d;
+            [arr[idx], arr[targetIdx]] = [arr[targetIdx], arr[idx]];
+            return { ...d, items: arr };
+          });
+          persistScheduleAndSync();
+          render();
+        });
+      });
+
+      // Bind Delete Item
+      main.querySelectorAll("[data-delete-item]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const itemId = btn.getAttribute("data-delete-item");
+          days = days.map((d) =>
+            d.date !== day.date
+              ? d
+              : { ...d, items: (d.items || []).filter((it) => it.id !== itemId) }
+          );
+          persistScheduleAndSync();
+          showToast("已刪除行程");
+          render();
+        });
+      });
+
+      // Bind Daily Expense Quick Add & Delete
+      document.getElementById("quickDayExpenseForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const title = document.getElementById("qExpTitle").value.trim();
+        const currency = document.getElementById("qExpCurrency").value;
+        const amount = parseFloat(document.getElementById("qExpAmount").value);
+        const payer = document.getElementById("qExpPayer").value;
+        const checkedMembers = Array.from(
+          e.target.querySelectorAll('input[name="qExpMember"]:checked')
+        ).map((cb) => cb.value);
+        const participants = checkedMembers.length > 0 ? checkedMembers : MEMBERS;
+
+        const newExp = {
+          id: "exp-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+          dayDate: day.date,
+          date: day.date,
+          title,
+          currency,
+          amount,
+          payer,
+          participants
+        };
+        expenses.push(newExp);
+        saveJSON(EXPENSE_KEY, expenses);
+        cloudSync.saveExpense(newExp);
+        showToast("已新增今日記帳");
+        render();
+      });
+
+      main.querySelectorAll("[data-del-day-exp]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const expId = btn.getAttribute("data-del-day-exp");
+          expenses = expenses.filter((e) => e.id !== expId);
+          saveJSON(EXPENSE_KEY, expenses);
+          cloudSync.deleteExpense(expId);
+          showToast("已刪除記帳紀錄");
+          render();
+        });
+      });
+
+      // Bind OOTD Upload, Preview & Clear
+      document.getElementById("ootdUploadBtn")?.addEventListener("click", () => {
+        document.getElementById("ootdFileInput").click();
+      });
+      document.getElementById("ootdPreviewBtn")?.addEventListener("click", () => {
+        if (ootdPhoto) openLightbox(ootdPhoto);
+      });
+      document.getElementById("clearOotdBtn")?.addEventListener("click", () => {
+        delete ootdMap[day.date];
+        saveJSON(OOTD_KEY, ootdMap);
+        cloudSync.deleteOotd(day.date);
+        showToast("已清除今日 OOTD 照片");
+        render();
+      });
+    }
+
+    // --- Main Render ---
+    function render() {
+      renderTabs();
+      const main = document.getElementById("appMain");
+      if (activeTab === "cart") {
+        renderCartTab(main);
+        return;
+      }
+      const currentDay = days.find((d) => d.date === activeTab) || days[0];
+      if (currentDay) {
+        activeTab = currentDay.date;
+        renderDayView(main, currentDay);
+      }
+    }
+
+    // --- Modal Helpers ---
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function openLightbox(src) {
+      const img = document.getElementById("lightboxImg");
+      const m = document.getElementById("lightboxModal");
+      if (!img || !m || !src) return;
+      img.src = src;
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    document.getElementById("closeEditModalBtn").addEventListener("click", () => closeModal("editModal"));
+    document.getElementById("cancelEditBtn").addEventListener("click", () => closeModal("editModal"));
+    document.getElementById("editModal").addEventListener("click", (e) => {
+      if (e.target.id === "editModal") closeModal("editModal");
+    });
+
+    document.getElementById("editItemForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!editingTarget) return;
+      const time = document.getElementById("editTime").value;
+      const category = document.getElementById("editCategory").value;
+      const title = document.getElementById("editTitle").value.trim();
+      const location = document.getElementById("editLocation").value.trim();
+      const note = document.getElementById("editNote").value;
+
+      days = days.map((d) => {
+        if (d.date !== editingTarget.dayDate) return d;
+        const arr = [...(d.items || [])];
+        if (editingTarget.itemId) {
+          return {
+            ...d,
+            items: arr.map((it) =>
+              it.id === editingTarget.itemId ? { ...it, time, category, title, location, note } : it
+            )
+          };
+        }
+        arr.push({
+          id: "item-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+          time,
+          category,
+          title,
+          location,
+          note
+        });
+        return { ...d, items: arr };
+      });
+
+      persistScheduleAndSync();
+      closeModal("editModal");
+      showToast(editingTarget.itemId ? "已儲存行程變更" : "已新增行程");
+      render();
+    });
+
+    document.getElementById("deleteItemBtn").addEventListener("click", () => {
+      if (!editingTarget || !editingTarget.itemId) return;
+      days = days.map((d) =>
+        d.date !== editingTarget.dayDate
+          ? d
+          : { ...d, items: (d.items || []).filter((it) => it.id !== editingTarget.itemId) }
+      );
+      persistScheduleAndSync();
+      closeModal("editModal");
+      showToast("已刪除行程");
+      render();
+    });
+
+    // Lightbox Close
+    document.getElementById("closeLightboxBtn").addEventListener("click", () => closeModal("lightboxModal"));
+    document.getElementById("lightboxModal").addEventListener("click", (e) => {
+      if (e.target.id === "lightboxModal") closeModal("lightboxModal");
+    });
+
+    // OOTD Upload
+    document.getElementById("ootdFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || activeTab === "cart") return;
+      try {
+        const compressed = await compressImageFile(file);
+        ootdMap[activeTab] = compressed;
+        saveJSON(OOTD_KEY, ootdMap);
+        cloudSync.saveOotd(activeTab, compressed);
+        showToast("已更新今日 OOTD 照片");
+        render();
+      } catch {
+        showToast("圖片壓縮失敗，請換一張照片");
+      }
+      e.target.value = "";
+    });
+
+    // Cart Quick Photo Upload
+    document.getElementById("cartQuickPhotoInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !quickPhotoTarget) return;
+      try {
+        const compressed = await compressImageFile(file);
+        const { store, id } = quickPhotoTarget;
+        cartMap[store] = (cartMap[store] || []).map((it) =>
+          it.id === id ? { ...it, photo: compressed } : it
+        );
+        saveJSON(CART_KEY, cartMap);
+        cloudSync.saveCartPhoto(id, compressed);
+        showToast("已更新商品照片");
+        render();
+      } catch {
+        showToast("圖片壓縮失敗，請換一張照片");
+      }
+      quickPhotoTarget = null;
+      e.target.value = "";
+    });
+
+    // Delete Custom Store Modal Events
+    document.getElementById("cancelDeleteStoreBtn").addEventListener("click", () => {
+      storePendingDelete = null;
+      closeModal("confirmDeleteStoreModal");
+    });
+    document.getElementById("confirmDeleteStoreBtn").addEventListener("click", () => {
+      if (storePendingDelete && !DEFAULT_CART_STORES.includes(storePendingDelete)) {
+        const name = storePendingDelete;
+        const removedItems = cartMap[name] || [];
+        delete cartMap[name];
+        delete pendingAddPhotos[name];
+        if (editingCartItem && editingCartItem.store === name) {
+          editingCartItem = null;
+          pendingEditPhoto = null;
+        }
+        persistCartMetaAndSync();
+        removedItems.forEach((it) => cloudSync.deleteCartPhoto(it.id));
+        showToast(`已刪除商店「${name}」`);
+        render();
+      }
+      storePendingDelete = null;
+      closeModal("confirmDeleteStoreModal");
+    });
+
+    // JSON Export / Import
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const payload = {
+        schedule: days,
+        expenses,
+        ootd: ootdMap,
+        cart: cartMap
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fukuoka_2026_v30_backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("已匯出 JSON 備份");
+    });
+
+    document.getElementById("importJsonBtn").addEventListener("click", () => {
+      document.getElementById("importJsonInput").click();
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.schedule)) {
+            days = parsed.schedule;
+            saveJSON(SCHEDULE_KEY, days);
+          }
+          if (Array.isArray(parsed.expenses)) {
+            expenses = parsed.expenses;
+            saveJSON(EXPENSE_KEY, expenses);
+          }
+          if (parsed.ootd && typeof parsed.ootd === "object") {
+            ootdMap = parsed.ootd;
+            saveJSON(OOTD_KEY, ootdMap);
+          }
+          if (parsed.cart && typeof parsed.cart === "object") {
+            cartMap = parsed.cart;
+            saveJSON(CART_KEY, cartMap);
+          }
+          activeTab = days[0]?.date || "2026-12-22";
+          showToast("已匯入 JSON 資料");
+          render();
+        } catch {
+          showToast("JSON 格式錯誤，無法匯入");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Cloud Sync Modal Events
+    document.getElementById("openSyncModalBtn").addEventListener("click", () => {
+      const saved = loadJSON(FIREBASE_CFG_KEY, null);
+      if (saved) {
+        document.getElementById("fbTripId").value = saved.tripId || "fukuoka-2026-v30";
+        document.getElementById("fbApiKey").value = saved.apiKey || "";
+        document.getElementById("fbAuthDomain").value = saved.authDomain || "";
+        document.getElementById("fbProjectId").value = saved.projectId || "";
+        document.getElementById("fbAppId").value = saved.appId || "";
+      }
+      const m = document.getElementById("syncModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    });
+    document.getElementById("closeSyncModalBtn").addEventListener("click", () => closeModal("syncModal"));
+    document.getElementById("syncModal").addEventListener("click", (e) => {
+      if (e.target.id === "syncModal") closeModal("syncModal");
+    });
+
+    document.getElementById("firebaseConfigForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cfg = {
+        tripId: document.getElementById("fbTripId").value.trim() || "fukuoka-2026-v30",
+        apiKey: document.getElementById("fbApiKey").value.trim(),
+        authDomain: document.getElementById("fbAuthDomain").value.trim(),
+        projectId: document.getElementById("fbProjectId").value.trim(),
+        appId: document.getElementById("fbAppId").value.trim()
+      };
+      saveJSON(FIREBASE_CFG_KEY, cfg);
+      if (window.__connectFirestore) {
+        await window.__connectFirestore(cfg);
+      }
+      closeModal("syncModal");
+    });
+
+    document.getElementById("seedCloudBtn").addEventListener("click", async () => {
+      if (!cloudSync.connected) {
+        showToast("請先儲存並連線至 Firestore");
+        return;
+      }
+      await cloudSync.seedAll();
+    });
+
+    document.getElementById("disconnectCloudBtn").addEventListener("click", () => {
+      localStorage.removeItem(FIREBASE_CFG_KEY);
+      cloudSync.disconnect();
+      updateSyncBadge(false, "📱 本機離線模式");
+      showToast("已中斷雲端連線，切換為本機離線模式");
+      closeModal("syncModal");
+    });
+
+    // Initial Render
+    render();
+  </script>
+
+  <!-- Free-Tier Firebase v11 Firestore Sync (NO Firebase Storage Required) -->
+  <script type="module">
+    let unsubscribers = [];
+    let cartPhotosCache = {};
+
+    function clearListeners() {
+      unsubscribers.forEach((fn) => {
+        try { fn(); } catch {}
+      });
+      unsubscribers = [];
+    }
+
+    function mergeCartPhotosIntoMap() {
+      Object.keys(cartMap).forEach((store) => {
+        cartMap[store] = (cartMap[store] || []).map((item) => ({
+          ...item,
+          photo: cartPhotosCache[item.id] !== undefined ? cartPhotosCache[item.id] : (item.photo || "")
+        }));
+      });
+      saveJSON(CART_KEY, cartMap);
+    }
+
+    async function connectFirestore(cfg) {
+      if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.appId) return;
+      clearListeners();
+      updateSyncBadge(false, "⏳ 連線中...");
+
+      try {
+        const [{ initializeApp, getApps }, fs] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js")
+        ]);
+
+        const { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, serverTimestamp } = fs;
+        const appName = "fukuoka-sync-" + cfg.projectId;
+        const existing = getApps().find((a) => a.name === appName);
+        const app = existing || initializeApp({
+          apiKey: cfg.apiKey,
+          authDomain: cfg.authDomain,
+          projectId: cfg.projectId,
+          appId: cfg.appId
+        }, appName);
+
+        const db = getFirestore(app);
+        const tripId = cfg.tripId || "fukuoka-2026-v30";
+        const tripRef = doc(db, "trips", tripId);
+        const expensesCol = collection(db, "trips", tripId, "expenses");
+        const ootdCol = collection(db, "trips", tripId, "ootd");
+        const cartPhotosCol = collection(db, "trips", tripId, "cartPhotos");
+
+        unsubscribers.push(onSnapshot(tripRef, (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (Array.isArray(data.schedule)) {
+            days = data.schedule;
+            saveJSON(SCHEDULE_KEY, days);
+          }
+          if (data.cartStores && typeof data.cartStores === "object") {
+            cartMap = { ...cloneData(BACKUP_PAYLOAD.cart), ...data.cartStores };
+            DEFAULT_CART_STORES.forEach((store) => {
+              if (!Array.isArray(cartMap[store])) cartMap[store] = [];
+            });
+            mergeCartPhotosIntoMap();
+          }
+          render();
+        }, (err) => {
+          console.error("Firestore tripRef error:", err);
+          updateSyncBadge(false, "⚠️ 雲端權限或連線錯誤");
+        }));
+
+        unsubscribers.push(onSnapshot(expensesCol, (snap) => {
+          if (snap.empty && expenses.length > 0 && !snap.metadata.fromCache) return;
+          const cloudList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          cloudList.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+          expenses = cloudList;
+          saveJSON(EXPENSE_KEY, expenses);
+          render();
+        }));
+
+        unsubscribers.push(onSnapshot(ootdCol, (snap) => {
+          if (snap.empty && Object.keys(ootdMap).length > 0 && !snap.metadata.fromCache) return;
+          const nextOotd = {};
+          snap.docs.forEach((d) => {
+            const val = d.data();
+            if (val && val.imageDataUrl) nextOotd[d.id] = val.imageDataUrl;
+          });
+          ootdMap = nextOotd;
+          saveJSON(OOTD_KEY, ootdMap);
+          render();
+        }));
+
+        unsubscribers.push(onSnapshot(cartPhotosCol, (snap) => {
+          const nextPhotos = {};
+          snap.docs.forEach((d) => {
+            const val = d.data();
+            if (val && val.imageDataUrl) nextPhotos[d.id] = val.imageDataUrl;
+          });
+          cartPhotosCache = nextPhotos;
+          mergeCartPhotosIntoMap();
+          render();
+        }));
+
+        cloudSync = {
+          connected: true,
+          saveTripMeta: async (patch) => {
+            try {
+              await setDoc(tripRef, { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+            } catch (err) {
+              console.error(err);
+              showToast("雲端儲存失敗，已保存在本機");
+            }
+          },
+          saveExpense: async (exp) => {
+            try {
+              await setDoc(doc(db, "trips", tripId, "expenses", exp.id), { ...exp, updatedAt: serverTimestamp() });
+            } catch (err) {
+              console.error(err);
+              showToast("記帳同步失敗，已保存在本機");
+            }
+          },
+          deleteExpense: async (expId) => {
+            try {
+              await deleteDoc(doc(db, "trips", tripId, "expenses", expId));
+            } catch (err) {
+              console.error(err);
+            }
+          },
+          saveOotd: async (date, imageDataUrl) => {
+            try {
+              await setDoc(doc(db, "trips", tripId, "ootd", date), { imageDataUrl, updatedAt: serverTimestamp() });
+            } catch (err) {
+              console.error(err);
+              showToast("OOTD 上傳雲端失敗，已保存在本機");
+            }
+          },
+          deleteOotd: async (date) => {
+            try {
+              await deleteDoc(doc(db, "trips", tripId, "ootd", date));
+            } catch (err) {
+              console.error(err);
+            }
+          },
+          saveCartPhoto: async (itemId, imageDataUrl) => {
+            try {
+              cartPhotosCache[itemId] = imageDataUrl;
+              await setDoc(doc(db, "trips", tripId, "cartPhotos", itemId), { imageDataUrl, updatedAt: serverTimestamp() });
+            } catch (err) {
+              console.error(err);
+              showToast("商品照上傳雲端失敗，已保存在本機");
+            }
+          },
+          deleteCartPhoto: async (itemId) => {
+            try {
+              delete cartPhotosCache[itemId];
+              await deleteDoc(doc(db, "trips", tripId, "cartPhotos", itemId));
+            } catch (err) {
+              console.error(err);
+            }
+          },
+          seedAll: async () => {
+            try {
+              showToast("正在上傳本機資料至雲端...");
+              await setDoc(tripRef, {
+                schedule: days,
+                cartStores: buildCartMetaWithoutPhotos(),
+                updatedAt: serverTimestamp()
+              }, { merge: true });
+
+              for (const exp of expenses) {
+                await setDoc(doc(db, "trips", tripId, "expenses", exp.id), { ...exp, updatedAt: serverTimestamp() });
+              }
+              for (const [date, dataUrl] of Object.entries(ootdMap)) {
+                if (dataUrl) {
+                  await setDoc(doc(db, "trips", tripId, "ootd", date), { imageDataUrl: dataUrl, updatedAt: serverTimestamp() });
+                }
+              }
+              for (const list of Object.values(cartMap)) {
+                for (const item of (list || [])) {
+                  if (item.photo) {
+                    cartPhotosCache[item.id] = item.photo;
+                    await setDoc(doc(db, "trips", tripId, "cartPhotos", item.id), { imageDataUrl: item.photo, updatedAt: serverTimestamp() });
+                  }
+                }
+              }
+              showToast("🎉 已完成本機資料上傳雲端！");
+            } catch (err) {
+              console.error(err);
+              showToast("上傳失敗，請確認 Firestore 規則與設定");
+            }
+          },
+          disconnect: () => {
+            clearListeners();
+            cloudSync.connected = false;
+          }
+        };
+
+        updateSyncBadge(true, "☁️ 雲端同步中");
+        showToast("已連線至 Firebase Firestore！");
+      } catch (err) {
+        console.error("connectFirestore failed:", err);
+        updateSyncBadge(false, "📱 本機離線模式");
+        showToast("Firebase 連線失敗，請檢查設定值");
+      }
+    }
+
+    window.__connectFirestore = connectFirestore;
+
+    const savedCfg = loadJSON(FIREBASE_CFG_KEY, null);
+    if (savedCfg && savedCfg.apiKey && savedCfg.projectId && savedCfg.appId) {
+      connectFirestore(savedCfg);
+    }
+  </script>
+</body>
+</html>
